@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f0f0f; --surface: #1a1a1a; --border: #2a2a2a;
+    --text-primary: #f5f0e8; --text-dim: #666; --text-ghost: #2a2a2a;
+    --accent: #d4a853; --accent-dim: rgba(212,168,83,0.15);
+    --live: #4caf82; --live-dim: rgba(76,175,130,0.15); --danger: #e05a5a;
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text-primary); font-family: 'DM Sans', sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text-primary); }
+  .logo span { color: var(--accent); }
+  .status-pill { display: flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); transition: all 0.3s ease; min-width: 80px; justify-content: center; }
+  .status-pill.listening { background: var(--live-dim); border-color: var(--live); color: var(--live); }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .status-pill.listening .status-dot { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+  .display-area { flex: 1; overflow-y: auto; padding: 20px 18px 12px; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+  .display-area::-webkit-scrollbar { display: none; }
+  .placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; opacity: 0.25; user-select: none; padding: 40px 20px; }
+  .placeholder-icon { font-size: 44px; }
+  .placeholder-text { font-family: 'DM Serif Display', serif; font-size: 20px; text-align: center; }
+  .placeholder-sub { font-size: 13px; color: var(--text-dim); text-align: center; line-height: 1.6; max-width: 240px; }
+  .entry { padding: 10px 0; border-bottom: 1px solid var(--border); animation: fadeIn 0.25s ease; }
+  .entry:last-child { border-bottom: none; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .entry-text { line-height: 1.5; color: var(--text-primary); font-weight: 300; }
+  .entry-time { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+  .live-entry { padding: 10px 0 14px; }
+  .live-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--live); font-weight: 600; margin-bottom: 4px; }
+  .live-text { line-height: 1.5; color: var(--accent); font-weight: 300; min-height: 1.5em; }
+  .live-text::after { content: '▌'; animation: blink 0.8s step-end infinite; color: var(--accent); margin-left: 2px; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .controls { padding: 12px 18px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px; flex-shrink: 0; }
+  .font-controls { display: flex; align-items: center; gap: 8px; }
+  .font-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; flex: 1; }
+  .font-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); font-size: 18px; font-weight: 300; cursor: pointer; display: flex; align-items: center; justify-content: center; touch-action: manipulation; transition: all 0.15s; }
+  .font-btn:active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .font-size-display { font-size: 12px; color: var(--text-dim); min-width: 26px; text-align: center; }
+  .btn-main { width: 100%; padding: 16px; border-radius: 14px; border: none; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 10px; touch-action: manipulation; }
+  .btn-main.start { background: var(--accent); color: #0f0f0f; }
+  .btn-main.stop { background: var(--live-dim); border: 1.5px solid var(--live); color: var(--live); }
+  .btn-main:active { transform: scale(0.97); opacity: 0.9; }
+  .btn-row { display: flex; gap: 9px; }
+  .btn-secondary { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s ease; touch-action: manipulation; }
+  .btn-secondary:active { background: var(--border); color: var(--text-primary); }
+  .toast { position: fixed; top: 54px; left: 50%; transform: translateX(-50%) translateY(-16px); background: var(--danger); color: white; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; transition: all 0.3s ease; z-index: 100; max-width: 280px; text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">Speak<span>See</span></div>
+    <div class="status-pill" id="statusPill"><div class="status-dot"></div><span id="statusText">Ready</span></div>
+  </div>
+  <div class="display-area" id="displayArea">
+    <div class="placeholder" id="placeholder">
+      <div class="placeholder-icon">👂</div>
+      <div class="placeholder-text">Tap to begin listening</div>
+      <div class="placeholder-sub">Spoken words will appear here in large easy-to-read text</div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="font-controls">
+      <div class="font-label">Text size</div>
+      <button class="font-btn" onclick="changeFontSize(-2)">−</button>
+      <div class="font-size-display" id="fontSizeDisplay">24</div>
+      <button class="font-btn" onclick="changeFontSize(2)">+</button>
+    </div>
+    <button class="btn-main start" id="mainBtn" onclick="toggleListening()">
+      <span id="btnIcon">🎙</span><span id="btnLabel">Start Listening</span>
+    </button>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="copyAll()">Copy All</button>
+      <button class="btn-secondary" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+  let recognition = null, isListening = false, transcript = [], fontSize = 24;
+
+  function changeFontSize(d) {
+    fontSize = Math.min(42, Math.max(16, fontSize + d));
+    document.getElementById('fontSizeDisplay').textContent = fontSize;
+    document.querySelectorAll('.entry-text, .live-text').forEach(el => el.style.fontSize = fontSize + 'px');
+  }
+
+  function setupRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { showToast('Please open in Safari on iOS for speech recognition.'); return null; }
+    const r = new SR();
+    r.continuous = true; r.interimResults = true; r.lang = 'en-GB'; r.maxAlternatives = 1;
+    r.onstart = () => setListeningState(true);
+    r.onresult = (e) => {
+      let interim = '', final = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        e.results[i].isFinal ? final += e.results[i][0].transcript : interim += e.results[i][0].transcript;
+      }
+      if (final) commitFinalText(final.trim());
+      if (interim) updateLivePreview(interim.trim());
+    };
+    r.onerror = (e) => {
+      if (['no-speech','aborted'].includes(e.error)) return;
+      if (e.error === 'not-allowed') { showToast('Microphone access denied. Allow in Settings.'); setListeningState(false); isListening = false; return; }
+      showToast('Error: ' + e.error);
+    };
+    r.onend = () => {
+      removeLivePreview();
+      if (isListening) { try { r.start(); } catch(e) {} } else { setListeningState(false); }
+    };
+    return r;
+  }
+
+  function toggleListening() {
+    isListening ? stopListening() : startListening();
+  }
+
+  function startListening() {
+    recognition = setupRecognition();
+    if (!recognition) return;
+    isListening = true;
+    hidePlaceholder();
+    try { recognition.start(); } catch(e) { showToast('Could not start microphone.'); isListening = false; }
+  }
+
+  function stopListening() {
+    isListening = false;
+    if (recognition) { try { recognition.stop(); } catch(e) {} }
+    removeLivePreview(); setListeningState(false);
+  }
+
+  function setListeningState(active) {
+    const pill = document.getElementById('statusPill');
+    document.getElementById('statusText').textContent = active ? 'Live' : 'Ready';
+    pill.className = active ? 'status-pill listening' : 'status-pill';
+    const btn = document.getElementById('mainBtn');
+    btn.className = active ? 'btn-main stop' : 'btn-main start';
+    document.getElementById('btnIcon').textContent = active ? '⏹' : '🎙';
+    document.getElementById('btnLabel').textContent = active ? 'Stop Listening' : 'Start Listening';
+  }
+
+  function hidePlaceholder() {
+    const ph = document.getElementById('placeholder');
+    if (ph) ph.style.display = 'none';
+  }
+
+  function commitFinalText(text) {
+    if (!text) return;
+    removeLivePreview();
+    const time = new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const entry = document.createElement('div');
+    entry.className = 'entry';
+    entry.innerHTML = `<div class="entry-text" style="font-size:${fontSize}px">${esc(text)}</div><div class="entry-time">${time}</div>`;
+    document.getElementById('displayArea').appendChild(entry);
+    transcript.push({text, time});
+    scrollToBottom();
+  }
+
+  function updateLivePreview(text) {
+    removeLivePreview();
+    const el = document.createElement('div');
+    el.className = 'live-entry'; el.id = 'liveEntry';
+    el.innerHTML = `<div class="live-label">Listening…</div><div class="live-text" style="font-size:${fontSize}px">${esc(text)}</div>`;
+    document.getElementById('displayArea').appendChild(el);
+    scrollToBottom();
+  }
+
+  function removeLivePreview() {
+    const el = document.getElementById('liveEntry');
+    if (el) el.remove();
+  }
+
+  function scrollToBottom() {
+    const a = document.getElementById('displayArea');
+    a.scrollTop = a.scrollHeight;
+  }
+
+  function copyAll() {
+    if (!transcript.length) { showToast('Nothing to copy yet.'); return; }
+    const text = transcript.map(e => `[${e.time}] ${e.text}`).join('\n');
+    navigator.clipboard.writeText(text).then(() => showToast('Copied ✓')).catch(() => showToast('Copy failed'));
+  }
+
+  function clearAll() {
+    transcript = [];
+    document.querySelectorAll('.entry, .live-entry').forEach(el => el.remove());
+    if (!isListening) { const ph = document.getElementById('placeholder'); if (ph) ph.style.display = ''; }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
